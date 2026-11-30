@@ -4547,7 +4547,8 @@ async def main(turn_on_bot: bool = True, patched_memory_object = None, print_fun
     ps4 = PS4Debug(CONFIG['ps4_ip'])
     print('ps4debug payload successfully injected')
 
-    
+    if is_in_no_checking_ftp_mode:
+        ps4_fw_version = 9
     if not is_in_no_checking_ftp_mode():
         print('testing if ftp works')
         async with aioftp.Client.context(CONFIG['ps4_ip'],2121) as ftp:
