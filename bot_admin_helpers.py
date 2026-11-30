@@ -22,3 +22,6 @@ def is_in_test_mode() -> bool:
 
 def is_in_fast_boot_mode() -> bool:
     return '-r' in (x.casefold() for x in sys.argv[1:])
+
+def is_in_no_checking_ftp_mode() -> bool:
+    return '-f' in (x.casefold() for x in sys.argv[1:])

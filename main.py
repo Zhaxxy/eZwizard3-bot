@@ -47,7 +47,7 @@ from savemount_py.firmware_getter_from_libc_ps4 import get_fw_version
 from git_helpers import check_if_git_exists,run_git_command,get_git_url,is_modfied,is_updated,get_remote_count,get_commit_count
 from custom_crc import custom_crc
 from dry_db_stuff import ps3_level_backup_to_l0_ps4
-from bot_admin_helpers import is_in_test_mode, is_in_fast_boot_mode, toggle_test_mode_bool
+from bot_admin_helpers import is_in_test_mode, is_in_fast_boot_mode, toggle_test_mode_bool, is_in_no_checking_ftp_mode
 from title_id_lookup_commands import dm_all_at_once
 try:
     from custom_cheats.xenoverse2_ps4_decrypt.xenoverse2_ps4_decrypt import decrypt_xenoverse2_ps4, encrypt_xenoverse2_ps4
@@ -4548,49 +4548,50 @@ async def main(turn_on_bot: bool = True, patched_memory_object = None, print_fun
     print('ps4debug payload successfully injected')
 
     
-
-    print('testing if ftp works')
-    async with aioftp.Client.context(CONFIG['ps4_ip'],2121) as ftp:
-        await ftp.change_directory('/system/common/lib')
-        print('ftp works!')
-        print('Checking PS4 Firmware version')
-        try:
-            os.remove('libc.sprx')
-        except FileNotFoundError:
-            pass
-        await ftp.download('libc.sprx','libc.sprx',write_into=True)
-        with open('libc.sprx','rb') as f:
-            ps4_fw_version = get_fw_version(f)
-        os.remove('libc.sprx')
-        if ps4_fw_version not in SUPPORTED_MEM_PATCH_FW_VERSIONS:
-            raise Exception(f'We only {" ".join(str(x) for x in SUPPORTED_MEM_PATCH_FW_VERSIONS)}, please ask to add {ps4_fw_version} to https://github.com/Zhaxxy/eZwizard3-bot/issues')
-        print('Done checking PS4 Firmware version')
-        await ftp.change_directory(f'/system_data/savedata/{CONFIG["user_id"]}/db/user')
-        if check_base_saves:
-            print('Cleaning base saves')
+    if not is_in_no_checking_ftp_mode():
+        print('testing if ftp works')
+        async with aioftp.Client.context(CONFIG['ps4_ip'],2121) as ftp:
+            await ftp.change_directory('/system/common/lib')
+            print('ftp works!')
+            print('Checking PS4 Firmware version')
             try:
-                os.remove('savedata.db')
+                os.remove('libc.sprx')
             except FileNotFoundError:
                 pass
-            await ftp.download('savedata.db','savedata.db',write_into=True)
-            try:
-                con = sqlite3_connect('savedata.db')
-                cur = con.cursor()
-                cur.execute(f'DELETE FROM savedata WHERE title_id = "{BASE_TITLE_ID}"')
-                con.commit()
-            finally:
-                cur.close()
-                con.close()
-            await ftp.upload('savedata.db','savedata.db',write_into=True)
-            try:
-                await ftp.change_directory(f'/user/home/{CONFIG["user_id"]}/savedata/{BASE_TITLE_ID}')
-            except Exception:
-                pass
-            else:
-                await ftp.change_directory(f'/user/home/{CONFIG["user_id"]}/savedata/')
-                await ftp.remove(BASE_TITLE_ID)
+            await ftp.download('libc.sprx','libc.sprx',write_into=True)
+            with open('libc.sprx','rb') as f:
+                ps4_fw_version = get_fw_version(f)
+            os.remove('libc.sprx')
+            if ps4_fw_version not in SUPPORTED_MEM_PATCH_FW_VERSIONS:
+                raise Exception(f'We only {" ".join(str(x) for x in SUPPORTED_MEM_PATCH_FW_VERSIONS)}, please ask to add {ps4_fw_version} to https://github.com/Zhaxxy/eZwizard3-bot/issues')
+            print('Done checking PS4 Firmware version')
+            await ftp.change_directory(f'/system_data/savedata/{CONFIG["user_id"]}/db/user')
+            if check_base_saves:
+                print('Cleaning base saves')
+                try:
+                    os.remove('savedata.db')
+                except FileNotFoundError:
+                    pass
+                await ftp.download('savedata.db','savedata.db',write_into=True)
+                try:
+                    con = sqlite3_connect('savedata.db')
+                    cur = con.cursor()
+                    cur.execute(f'DELETE FROM savedata WHERE title_id = "{BASE_TITLE_ID}"')
+                    con.commit()
+                finally:
+                    cur.close()
+                    con.close()
+                await ftp.upload('savedata.db','savedata.db',write_into=True)
+                try:
+                    await ftp.change_directory(f'/user/home/{CONFIG["user_id"]}/savedata/{BASE_TITLE_ID}')
+                except Exception:
+                    pass
+                else:
+                    await ftp.change_directory(f'/user/home/{CONFIG["user_id"]}/savedata/')
+                    await ftp.remove(BASE_TITLE_ID)
     if check_base_saves:
-        os.remove('savedata.db')
+        if not is_in_no_checking_ftp_mode():
+            os.remove('savedata.db')
         print('done cleaning base saves')
     if not check_base_saves:
         print('WARNING!: fast boot (-r flag) is set, make sure you are not testing mounting and unmounting with this off')
