@@ -1,6 +1,5 @@
 pyyaml
 frozendict
-PSNAWP
 pytest
 aiofiles
 discord-py-interactions
@@ -20,3 +19,4 @@ async-lru
 ujson
 humanize
 rapidfuzz
+httpx

@@ -24,11 +24,6 @@ from async_lru import alru_cache
 import ujson as json
 import aioshutil as shutil
 from anyio import Path as AsyncPath
-from psnawp_api import PSNAWP
-try:
-    from psnawp_api.core.psnawp_exceptions import PSNAWPNotFound
-except ImportError:
-    from psnawp_api.core.psnawp_exceptions import PSNAWPNotFoundError as PSNAWPNotFound
 from aiofiles.tempfile import TemporaryDirectory, TemporaryFile
 import interactions
 from sqlitedict import SqliteDict
@@ -39,6 +34,7 @@ from PIL import Image
 from lbptoolspy import far4_tools,install_mods_to_bigfart # put modules you need at the bottom of list for custom cheats, in correct block
 from lbptoolspy.binary_files import LBP3_PS4_L0_FILE_TEMPLATE
 
+from account_id_from_psn_api_getter import PsnApiAccountIdGetter,PsnUserNotFound
 from string_helpers import INT64_MAX_MIN_VALUES, UINT64_MAX_MIN_VALUES, INT32_MAX_MIN_VALUES, UINT32_MAX_MIN_VALUES, INT16_MAX_MIN_VALUES, UINT16_MAX_MIN_VALUES, INT8_MAX_MIN_VALUES, UINT8_MAX_MIN_VALUES, extract_drive_folder_id, extract_drive_file_id, is_ps4_title_id, make_folder_name_safe, reset_make_folder_name_counter, pretty_time, load_config, CUSA_TITLE_ID, chunker, is_str_int, get_a_stupid_silly_random_string_not_unique, is_psn_name, PARENT_TEMP_DIR, pretty_bytes, pretty_seconds_words, non_format_susceptible_byte_repr, hex_dump
 from archive_helpers import get_archive_info, extract_single_file, filename_valid_extension,SevenZipFile,SevenZipInfo, extract_full_archive, filename_is_not_an_archive
 from gdrive_helpers import get_gdrive_folder_size, list_files_in_gdrive_folder, gdrive_folder_link_to_name, get_valid_saves_out_names_only, download_file, get_file_info_from_id, GDriveFile, download_folder, google_drive_upload_file, make_gdrive_folder, get_folder_info_from_id, delete_google_drive_file_or_file_permentaly
@@ -996,7 +992,7 @@ def delete_chain(author_id: str):
         pass
 
 
-def account_id_from_str(account_id: str, author_id: str,ctx: interactions.SlashContext) -> str | PS4AccountID:
+async def account_id_from_str(account_id: str, author_id: str,ctx: interactions.SlashContext) -> str | PS4AccountID:
     """
     Returns a PS4AccountID if success, else returns str as error message
     """
@@ -1013,11 +1009,11 @@ def account_id_from_str(account_id: str, author_id: str,ctx: interactions.SlashC
             return f'Not a valid psn name {account_id}, check it again!'
  
         try:
-            user = psnawp.user(online_id=account_id)
-        except PSNAWPNotFound:
-            return f'Could not find psn name {account_id}, perhaps you mispelled it?'
+            user = await psn_api.get_user_from_username(account_id)
+        except PsnUserNotFound:
+            return f'Could not find psn name {account_id}, perhaps you mispelled'
 
-        account_id = PS4AccountID.from_account_id_number(user.account_id).account_id
+        account_id = PS4AccountID(user.account_id.account_id).account_id
 
     
     try:
@@ -2278,7 +2274,7 @@ async def base_do_cheats(ctx: interactions.SlashContext, save_files: str,account
     
     
     await log_message(ctx,'Checking account_id')
-    account_id: str | PS4AccountID = account_id_from_str(account_id,ctx.author_id,ctx)
+    account_id: str | PS4AccountID = await account_id_from_str(account_id,ctx.author_id,ctx)
     if isinstance(account_id,str):
         await log_user_error(ctx,account_id)
         return
@@ -3925,11 +3921,10 @@ async def my_account_id(ctx: interactions.SlashContext,psn_name: str):
         
     await log_message(ctx,f'Looking for psn name {psn_name}')
     try:
-        user = psnawp.user(online_id=psn_name)
-    except PSNAWPNotFound:
-        await log_user_error(ctx,f'Could not find psn name {psn_name}, perhaps you mispelled it?')
-        return
-    account_id_hex = PS4AccountID.from_account_id_number(user.account_id).account_id
+        user = await psn_api.get_user_from_username(psn_name)
+    except PsnUserNotFound:
+        return f'Could not find psn name {account_id}, perhaps you mispelled it?'
+    account_id_hex = PS4AccountID(user.account_id.account_id).account_id
     
     start_msg = 'your account id for {0} is {1}, saved to database, put 0 in the account_id option to use this account id!'
     my_database_account_id: str = ''
@@ -3942,7 +3937,7 @@ async def my_account_id(ctx: interactions.SlashContext,psn_name: str):
         add_user_account_id(ctx.author_id,account_id_hex)
     else:
         start_msg = '**We\'ve already saved your account id for {0}**, it\'s {1}, put 0 in the account_id option to use this account id!'
-    await log_user_success(ctx,start_msg.format(user.online_id,account_id_hex))
+    await log_user_success(ctx,start_msg.format(user.username,account_id_hex))
 
 
 @interactions.slash_command(name="delete_cheat_chain",description="Deletes your cheat chain")
@@ -4249,7 +4244,7 @@ async def do_ban_user_from_bot(ctx: interactions.SlashContext, offending_user: i
 
     await log_message(ctx,'Checking offending_user account id')
     pretty_thing_account_idk = ''
-    account_id_for_db: str | PS4AccountID = account_id_from_str('0',offending_user.id,ctx)
+    account_id_for_db: str | PS4AccountID = await account_id_from_str('0',offending_user.id,ctx)
     if isinstance(account_id_for_db,PS4AccountID):
         add_account_id_to_ban_list(account_id_for_db, offending_user.id)
         pretty_thing_account_idk = f' and account id {account_id_for_db.account_id}'
@@ -4313,7 +4308,7 @@ async def do_ban_account_id_from_bot(ctx: interactions.SlashContext, offending_u
         return
     
     await log_message(ctx,'Checking account_id')
-    account_id_for_db: str | PS4AccountID = account_id_from_str(account_id,offending_user.id,ctx)
+    account_id_for_db: str | PS4AccountID = await account_id_from_str(account_id,offending_user.id,ctx)
     if isinstance(account_id_for_db,str):
         await log_user_error(ctx,account_id_for_db)
         return
@@ -4331,7 +4326,7 @@ async def do_account_id_banned(ctx: interactions.SlashContext, account_id: str):
         return await log_user_error(ctx,'Only bot instance admins may use this command')
     
     await log_message(ctx,'Checking account_id')
-    account_id_for_db: str | PS4AccountID = account_id_from_str(account_id,ctx.author_id,ctx)
+    account_id_for_db: str | PS4AccountID = await account_id_from_str(account_id,ctx.author_id,ctx)
     if isinstance(account_id_for_db,str):
         await log_user_error(ctx,account_id_for_db)
         return
@@ -4353,7 +4348,7 @@ async def do_unban_account_id_from_bot(ctx: interactions.SlashContext, account_i
         return await log_user_error(ctx,'Only bot instance admins may use this command')
 
     await log_message(ctx,'Checking account_id')
-    account_id_for_db: str | PS4AccountID = account_id_from_str(account_id,ctx.author_id,ctx)
+    account_id_for_db: str | PS4AccountID = await account_id_from_str(account_id,ctx.author_id,ctx)
     if isinstance(account_id_for_db,str):
         await log_user_error(ctx,account_id_for_db)
         return
@@ -4506,11 +4501,11 @@ async def main(turn_on_bot: bool = True, patched_memory_object = None, print_fun
     global GIT_EXISTS
     GIT_EXISTS = False
     
-    global psnawp
+    global psn_api
     print('Checking if npsso cookie is valid')
-    psnawp = PSNAWP(CONFIG["ssocookie"])
-    user = psnawp.user(online_id='Zhaxxy')
-    PS4AccountID.from_account_id_number(user.account_id)
+    psn_api = PsnApiAccountIdGetter(CONFIG["ssocookie"])
+    account_id,user = await psn_api.get_user_from_username('Zhaxxy')
+    PS4AccountID(account_id.account_id)
     print('npsso cookie works!')
     
     
