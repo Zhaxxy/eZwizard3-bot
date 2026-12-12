@@ -59,7 +59,7 @@ except Exception:
 else:
     __file__ = str(Path(__file__) / 'huh.huh')
 
-ERR_MSG_FOR_CMD_RETIRED_FOR_EZLBP2PS4 = 'Do not use this bot for this command, use <@1475759646617767977> (eZlbp2ps4) instead (that bot can be dmed)'
+ERR_MSG_FOR_CMD_RETIRED_FOR_EZLBP2PS4 = 'Do not use this bot for this command, use <@1475759646617767977> (eZlbp2ps4#0856) instead (that bot can be dmed)'
 CANT_USE_BOT_IN_DMS = 'Sorry, but the owner of this instance has disabled commands in dms'
 CANT_USE_BOT_IN_TEST_MODE = 'Sorry, but the bot is currently in test mode, only bot admins can use the bot atm'
 WARNING_COULD_NOT_UNMOUNT_MSG = 'WARNING WARNING SAVE DIDNT UNMOUNT, MANUAL ASSITENCE IS NEEDED!!!!!!!!'
