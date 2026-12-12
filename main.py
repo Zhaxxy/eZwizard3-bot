@@ -59,6 +59,7 @@ except Exception:
 else:
     __file__ = str(Path(__file__) / 'huh.huh')
 
+ERR_MSG_FOR_CMD_RETIRED_FOR_EZLBP2PS4 = 'Do not use this bot for this command, use <@1475759646617767977> (eZlbp2ps4) instead (that bot can be dmed)'
 CANT_USE_BOT_IN_DMS = 'Sorry, but the owner of this instance has disabled commands in dms'
 CANT_USE_BOT_IN_TEST_MODE = 'Sorry, but the bot is currently in test mode, only bot admins can use the bot atm'
 WARNING_COULD_NOT_UNMOUNT_MSG = 'WARNING WARNING SAVE DIDNT UNMOUNT, MANUAL ASSITENCE IS NEEDED!!!!!!!!'
@@ -2788,6 +2789,9 @@ async def do_lbp3_install_mods(ctx: interactions.SlashContext,save_files: str,ac
 @ignore_plans_opt
 @dl_link_mod_file_11_options
 async def do_mods2levelbackup(ctx: interactions.SlashContext,account_id: str,gameid: str,ignore_plans: int = 0,**mod_files):
+    ctx = await set_up_ctx(ctx)
+    await log_user_error(ctx,ERR_MSG_FOR_CMD_RETIRED_FOR_EZLBP2PS4)
+    return
     ignore_plans = bool(ignore_plans)
     if not mod_files:
         ctx = await set_up_ctx(ctx)
@@ -3221,6 +3225,9 @@ async def do_mcworld2ps4(ctx: interactions.SlashContext, account_id: str, **kwar
 @lbp3_reregion_opt
 async def lbp_ps3_level_backup_zip_to_ps4(ctx: interactions.SlashContext, account_id: str, dl_link_level_backup: str, gameid: str):
     ctx = await set_up_ctx(ctx)
+    await log_user_error(ctx,ERR_MSG_FOR_CMD_RETIRED_FOR_EZLBP2PS4)
+    return
+    ctx = await set_up_ctx(ctx)
     if is_str_int(dl_link_level_backup) and int(dl_link_level_backup) > 1:
         try:
             dl_link_level_backup = get_saved_url(ctx.author_id,int(dl_link_level_backup))
@@ -3246,6 +3253,8 @@ async def lbp_ps3_level_backup_zip_to_ps4(ctx: interactions.SlashContext, accoun
 @lbp3_reregion_opt
 async def lbp_l0_file(ctx: interactions.SlashContext, account_id: str, dl_link_l0_file: str, level_type: bool | int, gameid: str):
     ctx = await set_up_ctx(ctx)
+    await log_user_error(ctx,ERR_MSG_FOR_CMD_RETIRED_FOR_EZLBP2PS4)
+    return
     if is_str_int(dl_link_l0_file) and int(dl_link_l0_file) > 1:
         try:
             dl_link_l0_file = get_saved_url(ctx.author_id,int(dl_link_l0_file))
@@ -3260,6 +3269,9 @@ async def lbp_l0_file(ctx: interactions.SlashContext, account_id: str, dl_link_l
 @interactions.slash_option('slotid_from_drydb','The slot id from dry.db of the level you want, you can search for it on https://maticzpl.xyz/lbpfind',interactions.OptionType.INTEGER,True,min_value=56,max_value=100515565)
 @lbp3_reregion_opt
 async def do_lbp_level_archive2ps4(ctx: interactions.SlashContext, account_id: str, slotid_from_drydb: int, gameid: str):
+    ctx = await set_up_ctx(ctx)
+    await log_user_error(ctx,ERR_MSG_FOR_CMD_RETIRED_FOR_EZLBP2PS4)
+    return
     await lbp_ps3_level_backup2ps4('slot',ctx, account_id, pretty_url=f'`{slotid_from_drydb}`', real_url=f'https://zaprit.fish/dl_archive/{slotid_from_drydb}', gameid=gameid)
 
 
