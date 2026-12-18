@@ -95,6 +95,15 @@ UMWHATDASIGMA = """
 
 def ps3_level_backup_to_l0_ps4(level_backup_folder_path: Path | str, l0_output: BinaryIO) -> LevelNameLevelDesc:
     level_backup_folder_path = Path(level_backup_folder_path)
+    if not (level_backup_folder_path / 'PARAM.PFD').is_file():
+        for folder in level_backup_folder_path.rglob('*'):
+            if not folder.is_dir():
+                continue
+            if (folder / 'PARAM.PFD').is_file():
+                level_backup_folder_path = folder
+                break
+        else: # no break
+            raise Exception(f'{level_backup_folder_path.name} is not a valid lbp ps3 level backup folder')
     
     with tempfile.TemporaryDirectory() as temp_dir:
         decrypted_files = Path(temp_dir,'decrypted_files')
