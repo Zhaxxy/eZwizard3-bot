@@ -3935,7 +3935,7 @@ async def my_account_id(ctx: interactions.SlashContext,psn_name: str):
     try:
         user = await psn_api.get_user_from_username(psn_name)
     except PsnUserNotFound:
-        return f'Could not find psn name {account_id}, perhaps you mispelled it?'
+        return f'Could not find psn name {psn_name}, perhaps you mispelled it?'
     account_id_hex = PS4AccountID(user.account_id.account_id).account_id
     
     start_msg = 'your account id for {0} is {1}, saved to database, put 0 in the account_id option to use this account id!'
